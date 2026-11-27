@@ -9,11 +9,22 @@ npm run dev   # http://localhost:3000 (the socket server only accepts localhost:
 
 ## How the game works
 
-- **Turn:** roll a d6 → that many movement points (MP). Tap a highlighted tile to step there (6 directions, hexagon tiles). Each tile shows its cost. The turn ends when you run out of MP, run out of moves, or press *End turn*.
-- **Cost:** land 1, water 2 — or 1 with a ship. Visit any harbour to get a ship (kept until you are killed).
-- **Pick-ups:** keys and powerups are collected just by passing over them.
+- **Turn:** roll a d6 → that many movement points (MP). Tap a highlighted tile to step there (6 directions, hexagon tiles). Steps and item uses are planned first; the turn ends when you press *Confirm*.
+- **Cost:** land 1, water 2 — or 1 with a ship. Visit any harbour to get a ship. It lasts one trip: it is lost on coming ashore anywhere but a harbour.
+- **Pick-ups:** keys and powerups are collected just by passing over them. Keys can start on land or at sea; powerups start on land.
 - **Win:** step on the chest while carrying a key. There are always N−1 keys for N players.
-- **Powerups** (use costs 1 MP): sword (range 1, 3 shots), pistol (range 2, 3 shots), cannon (range 4, 2 shots), eyepatch (put on once; halves the cost of your next 6 steps). Picking up a duplicate adds its charges.
+- **Powerups** (picking up a duplicate adds its uses; a used-up one returns to the tile it was found on):
+
+| Item | Cost (MP) | Uses | Effect |
+| --- | --- | --- | --- |
+| Sword | 1 | 3 | 2 damage, range 1 |
+| Pistol | 2 | 3 | 3 damage, range 2 |
+| Cannon | 3 | 2 | 4 damage, range 4 |
+| Eyepatch | 0 | 2 | doubles the roll for the turn, once per turn |
+| Potion | 1 | 1 | restores full health |
+
+- **Misses:** a weapon can be used with nobody in range; the use and MP are still spent.
+- **Knocked out:** at 0 health (of 6) you lose all items and your ship, hurl any key up to 4 tiles, and miss your next turn. A greyed-out pirate cannot be hit and gets up with full health once the missed turn has gone by.
 
 ## Decisions I made (easy to change)
 
@@ -22,14 +33,13 @@ All numbers are at the top of [lib/rules.ts](lib/rules.ts); the map is in [lib/m
 | Topic | Decision |
 | --- | --- |
 | Map | Fixed 17×20 hexagon chart of separate islands (coordinates A–Q, 1–20), 9 harbours, 5 spawns (one per seat). Edit the `LAYOUT` rows to reshape it. Coastlines are drawn from the tile boundary, smoothed in [lib/coast.ts](lib/coast.ts); gameplay always uses the exact tile grid. |
-| Random setup | Chest, N−1 keys and 17 powerups (5 swords, 4 pistols, 3 cannons, 5 eyepatches) are placed randomly on land away from spawns and harbours. The chest goes as far from the active spawns as the map allows. |
+| Random setup | The chest, N−1 keys and the powerups (21 at five players: 5 swords, 4 pistols, 3 cannons, 5 eyepatches, 4 potions) are placed randomly, never on a spawn or harbour: keys on any tile, everything else on land. The chest goes as far from the active spawns as the map allows. |
 | Chest | Visible from the start — the race is for the scarce keys. Reaching it without a key just tells you it's locked. |
 | Distance | Weapon "radius" and movement both use hex distance (any of the 6 neighbouring tiles is 1 tile away). |
-| Eyepatch | Costs 1 MP once, then stays on. Halves costs: land 0.5, water 1, ship water 0.5 (shown as ½). Each discounted step uses a charge. |
-| First step | You can always take at least one step per turn even if you lack the MP (so a roll of 1 doesn't strand a swimmer). |
-| Combat | Hits always kill. The victim respawns at their spawn, losing ship, items and eyepatch. **Carried keys drop on the tile they died on, land or sea**; anyone passing over picks them up. |
+| Eyepatch | Free to use. Adds the die value to the MP once more, so a roll of 4 gives 8 MP in total. |
+| Low rolls | A step or item use needs enough MP. If nothing is affordable, the player presses *Confirm* to end the turn. |
+| Combat | The victim stays on the tile where they fell. Their gear returns to the tiles it came from. A thrown key is picked up by whoever passes over it. |
 | Leaving | A player who quits drops their keys where they stood. |
-| Stuck turns | If nothing more can be done (no step, no usable item), the turn passes automatically. |
 | Shared tiles | Pirates may share a tile. |
 | Zoom | The chart is large, so "Zoom in" shows a 9×9 window that follows the active pirate. It is the default on phones. |
 

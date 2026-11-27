@@ -177,7 +177,7 @@ export class RoomClient {
         this.synced = true; // nobody answered: we are the only one left
         this.afterChange();
       } else {
-        this.fail("We couldn't find a hunt with that code.");
+        this.fail("No ship flies that code. Check it and try again.");
       }
     }, SYNC_TIMEOUT_MS);
   }
@@ -211,7 +211,7 @@ export class RoomClient {
     if (!m) return;
     const { name, id } = decodeUser(m[1]);
     if (id === this.me.id) return;
-    this.notice(m[2] === "joined room" ? `${name} came aboard` : `${name} lost connection`);
+    this.notice(m[2] === "joined room" ? `${name} came aboard` : `${name} went overboard (connection lost)`);
   }
 
   private onMessage(from: { name: string; id: string }, msg: Wire) {

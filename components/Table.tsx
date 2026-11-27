@@ -3,7 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { TILE_COUNT, dist, tileCenter, tileName } from "@/lib/map";
 import {
-  CHARGES, DAMAGE, LOW_HP, MAX_HP, RANGE, THROW_RANGE, USE_COST, applyActions, canUse, isActive, legalSteps, targetsFor,
+  CHARGES, COST, DAMAGE, MAX_HP, RANGE, THROW_RANGE, applyActions, canUse, legalSteps, targetsFor,
   type Action, type GameState, type Player, type Powerup, type Weapon,
 } from "@/lib/rules";
 import { Board, FULL_VIEW, type View } from "./Board";
@@ -28,9 +28,9 @@ type Props = {
 /** Pause between the moves of a replayed turn. */
 const STEP_MS = 750;
 const NO_ACTIONS: Action[] = [];
-const POWERUPS: Powerup[] = ["sword", "pistol", "cannon", "eyepatch"];
-const isWeapon = (i: Powerup): i is Weapon => i !== "eyepatch";
-const fmt = (n: number) => (Number.isInteger(n) ? String(n) : `${Math.floor(n) || ""}½`);
+const POWERUPS: Powerup[] = ["sword", "pistol", "cannon", "eyepatch", "potion"];
+const isWeapon = (i: Powerup): i is Weapon => i === "sword" || i === "pistol" || i === "cannon";
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** Close-up window: this many tiles across, centred on a tile and kept inside the chart. */
 const CLOSE_TILES = 9;
@@ -155,7 +155,8 @@ export function Table({ game: live, meId, hostId, connected, onRoll, onConfirm, 
   const last = shown.log[shown.log.length - 1];
   const fx = last && last.n > seenN ? last : null;
 
-  const attack = (id: string) => {
+  /** Use the aimed weapon; with no target it is a deliberate miss. */
+  const attack = (id?: string) => {
     if (aim) addAction({ t: "use", item: aim, target: id });
     setAimed(null);
   };
@@ -163,18 +164,23 @@ export function Table({ game: live, meId, hostId, connected, onRoll, onConfirm, 
   let headline: string;
   if (live.phase === "finished") headline = "The hunt is over";
   else if (!me) headline = "Watching";
-  else if (thrower) headline = iThrow ? `Knocked out! Hurl your key up to ${THROW_RANGE} tiles away` : `${thrower.name} is hurling their key…`;
+  else if (thrower) headline = iThrow ? `You fall. Cast your key, up to ${THROW_RANGE} tiles` : `${thrower.name} is hurling their key…`;
   else if (turnPlayer && !turnPlayer.online) headline = "Waiting for them to reconnect…";
   else if (!myTurn) headline = live.stage === "roll" ? "About to roll" : "Moving";
   else if (live.stage === "roll") headline = pending ? "Rolling…" : "Roll the die";
-  else if (aim) headline = targets.length ? `Pick a target for your ${aim}` : `Nobody in range of your ${aim}`;
+  else if (aim) headline = targets.length ? `Choose who faces your ${aim}` : `Nobody in range of your ${aim}`;
   else if (game.phase === "finished") headline = "You reached the chest. Confirm to finish";
-  else headline = steps.length ? "Plan your moves, then confirm" : "No tiles in reach. Use an item or confirm.";
+  else if (steps.length) headline = "Plan your moves, then confirm";
+  else if (POWERUPS.some((i) => canUse(game, me, i))) headline = "No tiles in reach. Use an item or confirm.";
+  else headline = "No move possible. Confirm to end your turn.";
 
   const finished = live.phase === "finished" && !anim;
   const winner = live.players.find((p) => p.id === live.winner);
+  // A "win" log entry means the chest was opened; otherwise the others quit.
+  const ending = endingCopy(winner, winner?.id === meId, live.log.some((e) => e.kind === "win"));
   const isHost = hostId === meId;
   const showMp = playing && live.stage === "move";
+  const budget = (live.dice ?? 0) * (game.boosted ? 2 : 1);
 
   return (
     <Tooltip.Provider delayDuration={250}>
@@ -195,8 +201,8 @@ export function Table({ game: live, meId, hostId, connected, onRoll, onConfirm, 
                 <span className={myTurn || iThrow ? styles.mine : ""}>{headline}</span>
               </p>
               {showMp && (
-                <div className={styles.mp} aria-label={`${fmt(game.mp)} movement points left`}>
-                  <b>{fmt(game.mp)}</b><span>moves left</span>
+                <div className={styles.mp} aria-label={`${game.mp} movement points left`}>
+                  <b>{game.mp}</b><span>moves left</span>
                 </div>
               )}
             </div>
@@ -226,7 +232,7 @@ export function Table({ game: live, meId, hostId, connected, onRoll, onConfirm, 
                 <p>{live.dice ? `${turnPlayer?.name} rolled ${live.dice}` : "No roll yet"}</p>
                 {myTurn && live.stage === "move" && (
                   <>
-                  <p className={styles.used} aria-live="polite"><b>{fmt((live.dice ?? 0) - game.mp)}</b> of {live.dice} moves used</p>
+                  <p className={styles.used} aria-live="polite"><b>{budget - game.mp}</b> of {budget} moves used</p>
                   <div className={styles.confirm}>
                     <button className="btn teal" onClick={() => { setAimed(null); setPlan({ key: "", list: [] }); onConfirm(actions); }}>
                       Confirm{actions.length ? ` (${actions.length})` : ""}
@@ -255,7 +261,7 @@ export function Table({ game: live, meId, hostId, connected, onRoll, onConfirm, 
               </section>
             )}
 
-            {me && playing && <Inventory game={game} me={me} myTurn={myTurn} aim={aim} onAim={setAimed} onUse={(item) => addAction({ t: "use", item })} />}
+            {me && playing && <Inventory game={game} me={me} myTurn={myTurn} aim={aim} onAim={setAimed} onUse={(item) => addAction({ t: "use", item })} onMiss={() => attack()} />}
 
             <section aria-label="Pirates">
               <h2 className={styles.h}>Pirates</h2>
@@ -272,22 +278,11 @@ export function Table({ game: live, meId, hostId, connected, onRoll, onConfirm, 
           <Dialog.Portal>
             <Dialog.Overlay className={styles.overlay} />
             <Dialog.Content className={styles.modal} onEscapeKeyDown={(e) => e.preventDefault()} onInteractOutside={(e) => e.preventDefault()}>
-              {winner ? (
-                <>
-                  <Token seat={winner.color} name={winner.name} size={64} />
-                  <Dialog.Title>{winner.id === meId ? "You opened the chest" : `${winner.name} opened the chest`}</Dialog.Title>
-                  <Dialog.Description>
-                    {game.players.filter(isActive).length < 2 ? "Everyone else left." : "Key in hand, first to the treasure."}
-                  </Dialog.Description>
-                </>
-              ) : (
-                <>
-                  <Dialog.Title>Everyone left</Dialog.Title>
-                  <Dialog.Description>The treasure stays buried.</Dialog.Description>
-                </>
-              )}
+              {winner && <Token seat={winner.color} name={winner.name} size={64} />}
+              <Dialog.Title>{ending.title}</Dialog.Title>
+              <Dialog.Description>{ending.text}</Dialog.Description>
               {isHost ? (
-                <button className="btn" onClick={onAgain}>Play again</button>
+                <button className="btn" onClick={onAgain}>Sail again</button>
               ) : (
                 <p className={styles.wait}>Waiting for {byId(hostId)?.name ?? "the host"} to start another round…</p>
               )}
@@ -300,29 +295,49 @@ export function Table({ game: live, meId, hostId, connected, onRoll, onConfirm, 
   );
 }
 
+/** What the win screen says. */
+function endingCopy(winner: Player | undefined, mine: boolean, openedChest: boolean): { title: string; text: string } {
+  if (!winner) return { title: "Ghost ship", text: "Everyone went overboard. The gold stays buried." };
+  if (!openedChest) {
+    return mine
+      ? { title: "Last pirate standing", text: "The others abandoned ship, so the treasure is yours." }
+      : { title: `${winner.name} is the last pirate standing`, text: "The others abandoned ship." };
+  }
+  return mine
+    ? { title: "The treasure is yours!", text: "You turned the key and claimed every last coin." }
+    : { title: `${winner.name} took the treasure`, text: "So close. The gold sails home with someone else." };
+}
+
 /** One line per planned action, e.g. "Moved to C4 · 2 left". */
 function describe(live: GameState, pid: string, actions: Action[], i: number): string {
+  const before = applyActions(live, pid, actions.slice(0, i));
   const after = applyActions(live, pid, actions.slice(0, i + 1));
   const a = actions[i];
-  const left = `${fmt(after.mp)} left`;
-  if (a.t === "step") return `Moved to ${tileName(a.to)} · ${left}`;
-  if (a.item === "eyepatch") return `Put on the eyepatch · ${left}`;
+  const left = `${after.mp} left`;
+  if (a.t === "step") {
+    const aboard = (g: GameState) => g.players.find((p) => p.id === pid)!.ship;
+    return `Moved to ${tileName(a.to)}${aboard(before) && !aboard(after) ? ", left the ship" : ""} · ${left}`;
+  }
+  if (a.item === "eyepatch") return `Doubled your roll · ${left}`;
+  if (a.item === "potion") return `Drank a potion · ${left}`;
+  if (a.target === undefined) return `Used ${a.item} and missed · ${left}`;
   const who = live.players.find((p) => p.id === a.target)?.name ?? "a pirate";
   return `Used ${a.item} on ${who} · ${left}`;
 }
 
 function Crewmate({ p, turn, you }: { p: Player; turn: boolean; you: boolean }) {
   const gear = POWERUPS.filter((k) => p.inv[k] > 0);
+  const down = p.hp <= 0;
   return (
-    <li className={`${styles.mate} ${turn ? styles.current : ""} ${p.left || !p.online ? styles.away : ""}`}>
+    <li className={`${styles.mate} ${turn ? styles.current : ""} ${p.left || !p.online ? styles.away : ""} ${down ? styles.down : ""}`}>
       <Token seat={p.color} name={p.name} size={26} />
       <span className={styles.mname}>
         {p.name}
         {you && <small> you</small>}
-        {p.left ? <small> left</small> : !p.online ? <small> offline</small> : p.hp <= 0 ? <small> knocked out</small> : null}
+        {p.left ? <small> left</small> : !p.online ? <small> offline</small> : down ? <small> {p.missed ? "lost this turn" : "down next turn"}</small> : null}
       </span>
       <span className={styles.badges}>
-        <span className={`${styles.badge} ${p.hp <= LOW_HP ? styles.hurt : ""}`} title={`Health ${p.hp} of ${MAX_HP}`}>♥ {p.hp}</span>
+        <span className={styles.badge} title={`Health ${p.hp} of ${MAX_HP}`}>♥ {p.hp}</span>
         {p.keys > 0 && <span className={styles.badge} title={`${p.keys} key${p.keys > 1 ? "s" : ""}`}><ItemIcon kind="key" size={14} />{p.keys}</span>}
         {p.ship && <span className={styles.badge} title="Has a ship"><ItemIcon kind="ship" size={14} /></span>}
         {gear.map((k) => (
@@ -340,26 +355,33 @@ type InvProps = {
   aim: Weapon | null;
   onAim: (w: Weapon | null) => void;
   onUse: (item: Powerup) => void;
+  onMiss: () => void;
 };
 
-function Inventory({ game, me, myTurn, aim, onAim, onUse }: InvProps) {
+/** The always-visible instructions on an item: uses left, effect and cost. */
+function stats(item: Powerup, uses: number): string {
+  const effect = isWeapon(item) ? `Damage: ${DAMAGE[item]}` : item === "eyepatch" ? "Doubles roll" : "Full health";
+  return `Uses: ${uses} · ${effect} · Cost: ${COST[item]}`;
+}
+
+function Inventory({ game, me, myTurn, aim, onAim, onUse, onMiss }: InvProps) {
   const reason = (item: Powerup): string | null => {
     if (me.inv[item] <= 0) return "You don't have one yet. Find it on the chart.";
     if (!myTurn) return "Wait for your turn.";
     if (game.stage === "roll") return "Roll the die first.";
-    if (item === "eyepatch" && me.eyepatchOn) return "Already wearing it.";
-    if (game.mp < USE_COST) return `Needs ${USE_COST} move point.`;
-    if (isWeapon(item) && targetsFor(game, me, item).length === 0) return `No pirate within ${RANGE[item]} tile${RANGE[item] > 1 ? "s" : ""}.`;
+    if (item === "eyepatch" && game.boosted) return "Your roll is already doubled this turn.";
+    if (game.mp < COST[item]) return `Needs ${plural(COST[item], "move")}.`;
     return null;
   };
+  const nobody = !!aim && targetsFor(game, me, aim).length === 0;
 
   return (
     <section aria-label="Your gear">
       <div className={styles.invHead}>
         <h2 className={styles.h}>Gear</h2>
         <span className={styles.status}>
-          <span className={`${styles.on} ${me.hp <= LOW_HP ? styles.hurt : ""}`} title={me.hp <= LOW_HP ? "Wounded: every step costs double" : "Healthy"}>♥ {me.hp}/{MAX_HP}</span>
-          <span className={me.keys ? styles.on : ""}><ItemIcon kind="key" size={16} /> {me.keys ? `${me.keys} key${me.keys > 1 ? "s" : ""}` : "No key"}</span>
+          <span className={styles.on} title="Health">♥ {me.hp}/{MAX_HP}</span>
+          <span className={me.keys ? styles.on : ""}><ItemIcon kind="key" size={16} /> {me.keys ? plural(me.keys, "key") : "No key"}</span>
           <span className={me.ship ? styles.on : ""}><ItemIcon kind="ship" size={16} /> {me.ship ? "Ship" : "No ship"}</span>
         </span>
       </div>
@@ -368,11 +390,11 @@ function Inventory({ game, me, myTurn, aim, onAim, onUse }: InvProps) {
           const why = reason(item);
           const have = me.inv[item];
           const selected = aim === item;
-          const worn = item === "eyepatch" && me.eyepatchOn;
+          const active = item === "eyepatch" && myTurn && game.boosted;
           const click = () => {
             if (why && !selected) return;
-            if (item === "eyepatch") onUse(item);
-            else onAim(selected ? null : (item as Weapon));
+            if (isWeapon(item)) onAim(selected ? null : item);
+            else onUse(item);
           };
           return (
             <li key={item}>
@@ -380,23 +402,21 @@ function Inventory({ game, me, myTurn, aim, onAim, onUse }: InvProps) {
                 <Tooltip.Trigger asChild>
                   <button
                     type="button"
-                    className={`${styles.slot} ${have ? styles.has : ""} ${selected ? styles.selected : ""} ${worn ? styles.worn : ""}`}
-                    aria-pressed={isWeapon(item) ? selected : worn}
+                    className={`${styles.slot} ${have ? styles.has : ""} ${selected ? styles.selected : ""} ${active ? styles.worn : ""}`}
+                    aria-pressed={isWeapon(item) ? selected : undefined}
                     aria-disabled={!!why && !selected}
                     onClick={click}
                   >
                     <ItemIcon kind={item} size={26} />
-                    <span className={styles.slotName}>{ITEM_INFO[item].label}</span>
-                    <span className={styles.charges}>
-                      {worn ? `on · ${have}` : have ? `${have} ${item === "eyepatch" ? "steps" : have > 1 ? "shots" : "shot"}` : "none"}
-                    </span>
+                    <span className={styles.slotName}>{ITEM_INFO[item].label}{active && <small> in use</small>}</span>
+                    <span className={styles.charges}>{stats(item, have)}</span>
                   </button>
                 </Tooltip.Trigger>
                 <Tooltip.Portal>
                   <Tooltip.Content className={styles.tip} sideOffset={6}>
                     <b>{ITEM_INFO[item].label}</b>
                     <span>{ITEM_INFO[item].blurb}</span>
-                    <small>Costs {USE_COST} move point to use. Comes with {CHARGES[item]} {item === "eyepatch" ? "discounted steps" : "shots"}.{isWeapon(item) && ` Deals ${DAMAGE[item]} damage.`}</small>
+                    <small>Costs {plural(COST[item], "move")} to use. Comes with {plural(CHARGES[item], "use")}.</small>
                     {why && <em>{why}</em>}
                     <Tooltip.Arrow className={styles.arrow} />
                   </Tooltip.Content>
@@ -406,7 +426,16 @@ function Inventory({ game, me, myTurn, aim, onAim, onUse }: InvProps) {
           );
         })}
       </ul>
-      {aim && <p className={styles.aimHint}>Aiming the {aim}. Select a highlighted pirate on the chart, or <button className={styles.link} onClick={() => onAim(null)}>cancel</button>.</p>}
+      {aim && (
+        <p className={styles.aimHint}>
+          {nobody ? (
+            <>Only open sea. <button type="button" className={styles.link} onClick={onMiss}>Strike anyway</button> (spends 1 use and {plural(COST[aim], "move")}) or </>
+          ) : (
+            <>Aiming the {aim}. Select a highlighted pirate on the chart, or </>
+          )}
+          <button type="button" className={styles.link} onClick={() => onAim(null)}>cancel</button>.
+        </p>
+      )}
     </section>
   );
 }

@@ -35,7 +35,7 @@
 }
 .stage > button { pointer-events: none; }
 .stageLive { pointer-events: auto; background: radial-gradient(closest-side, rgba(5, 9, 13, 0.88), rgba(5, 9, 13, 0.6) 75%, rgba(5, 9, 13, 0.3)); }
-.stageLive > button:not(:disabled) { pointer-events: auto; filter: drop-shadow(0 0 22px rgba(214, 178, 94, 0.45)); }
+.stageLive > button:not(:disabled) { pointer-events: auto; }
 .stageText { margin: 0; display: grid; justify-items: center; text-align: center; font-family: var(--display); font-size: 1.7rem; line-height: 1.1; animation: rise-in 0.5s 0.05s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .stageText small { font-family: var(--ui); font-size: 0.95rem; color: var(--muted); }
 .stageText b { font-weight: 400; font-size: 3.4rem; color: var(--accent); animation: rise-in 0.45s 1s cubic-bezier(0.16, 1, 0.3, 1) both; }
@@ -71,15 +71,16 @@
 .status { display: flex; gap: 14px; font-size: 0.85rem; color: var(--muted); }
 .status span { display: inline-flex; align-items: center; gap: 4px; opacity: 0.6; }
 .status .on { opacity: 1; color: var(--text); }
-.slots { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.slots { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .slot {
   width: 100%;
-  min-height: 68px;
+  min-height: 48px;
   display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 3px;
-  padding: 6px 2px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  padding: 5px 10px;
+  text-align: left;
   border: 1px solid var(--line);
   border-radius: 8px;
   color: var(--muted);
@@ -93,8 +94,10 @@
 .slot.has:not([aria-disabled="true"]):hover { border-color: var(--accent); }
 .slot.selected { color: var(--accent); border-color: var(--accent); background: rgba(214, 178, 94, 0.1); }
 .slot.worn { color: var(--accent); border-color: rgba(214, 178, 94, 0.5); }
+.slot > svg { grid-row: span 2; }
 .slotName { font-size: 0.85rem; font-weight: 600; }
-.charges { font-size: 0.75rem; color: var(--muted); }
+.slotName small { margin-left: 6px; font-weight: 400; color: var(--accent); }
+.charges { font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .aimHint { margin: 10px 0 0; font-size: 0.9rem; color: var(--accent); }
 .link { padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; color: inherit; }
 
@@ -130,6 +133,7 @@
 .mate.current .mname { color: var(--accent); }
 .mate.current .mname::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 8px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
 .away { opacity: 0.5; }
+.down { opacity: 0.45; filter: grayscale(1); }
 .mname { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mname small { margin-left: 6px; font-weight: 400; color: var(--muted); }
 .badges { grid-column: 2; display: flex; flex-wrap: wrap; gap: 10px; }
@@ -175,12 +179,7 @@
   .frame { width: max(320px, min(calc(100dvh - 164px), 860px)); }
   .side { max-height: 100%; overflow-y: auto; padding-right: 4px; }
 }
-@media (max-width: 420px) {
-  .slotName { font-size: 0.78rem; }
-}
 @media (prefers-reduced-motion: reduce) {
   .modal, .stage, .stageText, .stageText b, .stageText:has(b) small { animation: none; }
 }
 .more { list-style: none; margin-left: -20px; font-size: 0.8rem; }
-
-.badge.hurt, .status .hurt { color: #e5534b; }

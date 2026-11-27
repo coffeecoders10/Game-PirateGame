@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { COAST_PATH } from "@/lib/coast";
 import { BOARD_H, BOARD_W, COLS, GREEN_TILES, HARBOURS, LAND, ROWS, TILE_COUNT, TILE_W, dist, hexPath, tileCenter, tileName } from "@/lib/map";
-import { MAX_HP, LOW_HP, isActive, SEATS, type GameState, type LogEntry } from "@/lib/rules";
+import { MAX_HP, isActive, SEATS, type GameState, type LogEntry } from "@/lib/rules";
 import { Glyph, ItemDefs } from "./ItemIcon";
 import { TokenShape, initial } from "./Token";
 import styles from "./Board.module.css";
@@ -28,7 +28,6 @@ type Props = {
 const SIZE = Math.max(BOARD_W, BOARD_H);
 const TILES = Array.from({ length: TILE_COUNT }, (_, i) => i);
 const ALL_HEXES = TILES.map((i) => hexPath(i)).join("");
-const costLabel = (c: number) => (c === 0.5 ? "½" : String(c));
 const LETTERS = Array.from({ length: COLS }, (_, i) => String.fromCharCode(65 + i));
 const ROW_NUMBERS = Array.from({ length: ROWS }, (_, r) => r);
 
@@ -168,7 +167,7 @@ function Effect({ fx }: { fx: LogEntry }) {
   if (fx.at === undefined) return null;
   const at = tileCenter(fx.at);
   if (fx.kind !== "attack") {
-    const tone = fx.kind === "locked" ? "#e5534b" : "var(--accent)";
+    const tone = fx.kind === "locked" ? "#e5534b" : fx.kind === "miss" ? "#fff" : "var(--accent)";
     return (
       <g transform={`translate(${at.x} ${at.y})`} pointerEvents="none">
         <circle className={styles.pop} r={3} fill="none" stroke={tone} strokeWidth={0.6} />
@@ -258,7 +257,7 @@ export const Board = memo(function Board({ game, meId, view, steps, range, ghost
         const { x, y } = tileCenter(to);
         const go = () => onStep(to);
         return (
-          <g key={to} className={styles.hint} style={tint} role="button" tabIndex={0} aria-label={`Move to ${tileName(to)}, costs ${costLabel(cost)}`} onClick={go} onKeyDown={press(go)}>
+          <g key={to} className={styles.hint} style={tint} role="button" tabIndex={0} aria-label={`Move to ${tileName(to)}, costs ${cost}`} onClick={go} onKeyDown={press(go)}>
             <path d={hexPath(to, 0.6)} className={styles.hintFill} />
             <path d={hexPath(to, 0.6)} className={styles.hintRing} />
             <circle className={styles.hintDot} cx={x} cy={y} r={1.3} />
@@ -289,7 +288,7 @@ export const Board = memo(function Board({ game, meId, view, steps, range, ghost
         return (
           <g
             key={p.id}
-            className={`${styles.pawn} ${!p.online || p.hp <= 0 ? styles.away : ""}`}
+            className={`${styles.pawn} ${!p.online ? styles.away : ""} ${p.hp <= 0 ? styles.down : ""}`}
             style={{ transform: `translate(${c.x + slot.x}px, ${c.y + slot.y}px)` }}
             onClick={hot ? () => onTarget(p.id) : undefined}
             onKeyDown={hot ? press(() => onTarget(p.id)) : undefined}
@@ -309,7 +308,7 @@ export const Board = memo(function Board({ game, meId, view, steps, range, ghost
             </g>
             <g aria-hidden="true">
               <rect x={-4} y={6} width={8} height={1.1} rx={0.55} fill="#000" fillOpacity={0.55} />
-              <rect x={-4} y={6} width={(8 * p.hp) / MAX_HP} height={1.1} rx={0.55} fill={p.hp <= LOW_HP ? "#e5534b" : "#7fc77f"} />
+              <rect x={-4} y={6} width={(8 * p.hp) / MAX_HP} height={1.1} rx={0.55} fill="#7fc77f" />
             </g>
             {!afloat && p.ship && <path d="M3 4.4 H6.6 L5.8 5.8 H3.8 Z" fill="url(#gi-wood)" stroke="#2e1c0d" strokeWidth={0.3} />}
             {p.keys > 0 && (

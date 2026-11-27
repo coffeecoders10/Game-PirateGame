@@ -110,7 +110,7 @@ export function Game() {
     view = (
       <div className={styles.center}>
         <div className={styles.spinner} aria-hidden="true" />
-        <p className={styles.msg}>Finding the hunt…</p>
+        <p className={styles.msg}>Scanning the horizon…</p>
         <button className="btn ghost" onClick={leave}>Cancel</button>
       </div>
     );
@@ -134,7 +134,7 @@ export function Game() {
     <main className={styles.root}>
       {!(snap.status === "in" && game?.phase === "playing") && <ChartBackdrop />}
       {!snap.connected && snap.status !== "idle" && (
-        <div className={styles.banner} role="status">Connection lost — reconnecting…</div>
+        <div className={styles.banner} role="status">Lost the wind. Reconnecting…</div>
       )}
       {snap.notice && (
         <div key={snap.notice.n} className={styles.toast} role="status">{snap.notice.text}</div>

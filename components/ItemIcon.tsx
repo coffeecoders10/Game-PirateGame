@@ -7,7 +7,8 @@ export const ITEM_INFO: Record<ItemKind, { label: string; blurb: string }> = {
   sword: { label: "Sword", blurb: "Strikes a pirate within 1 tile." },
   pistol: { label: "Pistol", blurb: "Shoots a pirate within 2 tiles." },
   cannon: { label: "Cannon", blurb: "Fires at a pirate within 4 tiles." },
-  eyepatch: { label: "Eyepatch", blurb: "Halves every step's cost until the charges run out." },
+  eyepatch: { label: "Eyepatch", blurb: "Doubles your roll for the turn. Once per turn." },
+  potion: { label: "Potion", blurb: "Restores you to full health." },
 };
 
 const stops = (...c: string[]) => c.map((col, i) => <stop key={i} offset={i / (c.length - 1)} stopColor={col} />);
@@ -24,6 +25,7 @@ export function ItemDefs() {
       <linearGradient id="gi-woodH" x1="0" x2="1" y1="0" y2="0">{stops("#6d4322", "#a9794a", "#6d4322")}</linearGradient>
       <linearGradient id="gi-leather" x1="0" x2="1" y1="0" y2="1">{stops("#5b4030", "#2d1f17")}</linearGradient>
       <linearGradient id="gi-sail" x1="0" x2="1" y1="0" y2="0">{stops("#fffaf0", "#e6dcc3", "#c9bc9c")}</linearGradient>
+      <linearGradient id="gi-potion" x1="0" x2="0" y1="0" y2="1">{stops("#ff8a7a", "#cf3a3f", "#7d1a2a")}</linearGradient>
       <radialGradient id="gi-disc" cx="0.4" cy="0.3" r="0.9">{stops("#f6efdb", "#e0d4b3", "#b9a77f")}</radialGradient>
     </defs>
   );
@@ -89,6 +91,17 @@ export function GlyphPaths({ name }: { name: GlyphName }) {
           <path d="M6.2 8.6 Q12 6.4 17.8 8.6 Q20.2 14.6 15.8 19.2 Q12 22 8.2 19.2 Q3.8 14.6 6.2 8.6 Z" fill="url(#gi-leather)" {...EDGE} />
           <path d="M7.6 10 Q12 8.2 16.4 10 Q18.4 14.6 14.9 18 Q12 20.2 9.1 18 Q5.6 14.6 7.6 10 Z" fill="none" stroke="#b78a5c" strokeOpacity={0.7} strokeWidth={0.4} strokeDasharray="1.1 0.9" />
           <path d="M8 11 Q10 9.4 12.4 9.2" fill="none" stroke="#fff" strokeOpacity={0.22} strokeWidth={0.9} strokeLinecap="round" />
+        </g>
+      );
+    case "potion":
+      return (
+        <g>
+          <path d="M9.6 4.6 H14.4 V9 Q20 11.2 20 16.2 Q20 22.2 12 22.2 Q4 22.2 4 16.2 Q4 11.2 9.6 9 Z" fill="#dcecf0" fillOpacity={0.85} {...EDGE} />
+          <path d="M5.6 13.6 Q8.8 12.2 12 13.6 Q15.2 15 18.4 13.6 Q19 14.8 19 16.2 Q19 21.2 12 21.2 Q5 21.2 5 16.2 Q5 14.8 5.6 13.6 Z" fill="url(#gi-potion)" />
+          <rect x={10} y={0.9} width={4} height={3.2} rx={0.8} fill="url(#gi-wood)" {...EDGE} />
+          <rect x={8.8} y={3.6} width={6.4} height={1.8} rx={0.7} fill="url(#gi-steelV)" {...EDGE} />
+          <path d="M7 15 Q6.6 18.2 9 19.8" fill="none" stroke="#fff" strokeOpacity={0.55} strokeWidth={0.9} strokeLinecap="round" />
+          <circle cx={14.6} cy={17.6} r={0.8} fill="#fff" fillOpacity={0.5} />
         </g>
       );
     case "key":

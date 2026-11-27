@@ -42,7 +42,7 @@ export function Home({ name, code, tab, error, onName, onCode, onTab: setTab, on
         {SEATS.map((_, c) => <Token key={c} seat={c} name={SAMPLE[c]} size={30} />)}
       </div>
       <h1 className={styles.title}>Dead Reckoning</h1>
-      <p className={styles.tag}>A treasure hunt for two to five. Find a key, reach the chest, and keep an eye on the others.</p>
+      <p className={styles.tag}>Two to five pirates. One chest. Not enough keys.</p>
 
       <form className={styles.form} onSubmit={(e) => {
         e.preventDefault();
@@ -67,13 +67,13 @@ export function Home({ name, code, tab, error, onName, onCode, onTab: setTab, on
         </div>
 
         <label className={styles.field}>
-          <span>Your name</span>
+          <span>Pirate name</span>
           <input value={name} onChange={(e) => onName(e.target.value)} maxLength={14} placeholder="e.g. Anne" autoComplete="nickname" enterKeyHint="go" />
         </label>
 
         {joining ? (
           <div className={styles.panel} role="tabpanel" id="panel-join" aria-labelledby="tab-join">
-            <p className={styles.hint}>Got a code from a friend? Enter it to take a seat.</p>
+            <p className={styles.hint}>Got a code? Climb aboard.</p>
             <label className={styles.field}>
               <span className="srOnly">Hunt code</span>
               <input
@@ -88,12 +88,12 @@ export function Home({ name, code, tab, error, onName, onCode, onTab: setTab, on
                 aria-label="Hunt code"
               />
             </label>
-            <button type="button" className="btn" disabled={!canJoin} onClick={onJoin}>Join hunt</button>
+            <button type="button" className="btn" disabled={!canJoin} onClick={onJoin}>Come aboard</button>
           </div>
         ) : (
           <div className={styles.panel} role="tabpanel" id="panel-create" aria-labelledby="tab-create">
-            <p className={styles.hint}>Start a fresh hunt and share the code so the others can join.</p>
-            <button type="button" className="btn" disabled={!hasName} onClick={onCreate}>Start a new hunt</button>
+            <p className={styles.hint}>Raise your flag and send your crew the code.</p>
+            <button type="button" className="btn" disabled={!hasName} onClick={onCreate}>Set sail</button>
           </div>
         )}
 

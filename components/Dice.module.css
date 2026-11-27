@@ -1,79 +1,33 @@
 .die {
-  --h: calc(var(--s) / 2);
-  position: relative;
   flex: none;
+  display: grid;
+  place-items: center;
   width: calc(var(--s) * 1.5);
   height: calc(var(--s) * 1.5);
   padding: 0;
   border: 0;
   background: none;
-  perspective: calc(var(--s) * 6);
   cursor: default;
   -webkit-tap-highlight-color: transparent;
 }
 .ready { cursor: pointer; }
 .ready:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 16px; }
 
-/* Grounding shadow; it shrinks while the die is in the air. */
-.shadow {
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--s) * 0.08);
-  width: calc(var(--s) * 0.95);
-  height: calc(var(--s) * 0.22);
-  margin-left: calc(var(--s) * -0.475);
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent);
-}
-.pending .shadow { animation: shadow 0.9s ease-in-out infinite; }
-
-/* The toss: up, down, a smaller bounce, still. Re-keyed on every roll. */
-.hop {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  transform-style: preserve-3d;
-  animation: hop 1.15s cubic-bezier(0.3, 0, 0.4, 1) both;
-}
-.ready .hop, .unrolled .hop { animation: float 2.6s ease-in-out infinite; }
-.pending .hop { animation: hover 0.9s ease-in-out infinite; }
-
-.tilt {
+/* A flat tile. Re-keyed on every roll so the toss plays again. */
+.face {
   width: var(--s);
   height: var(--s);
-  transform-style: preserve-3d;
-  transform: rotateX(-22deg) rotateY(-28deg);
-}
-.cube {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-  transform: rotateX(var(--rx)) rotateY(var(--ry));
-  animation: tumble 1.15s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-.ready .cube, .unrolled .cube { animation: none; }
-.pending .cube { animation: spin 0.7s linear infinite; }
-
-.face {
-  position: absolute;
-  inset: 0;
   display: grid;
   grid-template: repeat(3, 1fr) / repeat(3, 1fr);
-  padding: calc(var(--s) * 0.16);
+  padding: calc(var(--s) * 0.14);
   border-radius: calc(var(--s) * 0.2);
-  background: linear-gradient(145deg, #fbf5e4, #e4d9bb 70%, #cdbf9a);
-  box-shadow: inset 0 0 0 1px rgba(60, 48, 20, 0.35), inset 0 calc(var(--s) * -0.05) calc(var(--s) * 0.12) rgba(90, 70, 20, 0.35);
-  backface-visibility: hidden;
+  background: #efe6cf;
+  animation: toss 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both, bounce 0.9s ease-in-out both;
 }
-.f1 { transform: translateZ(var(--h)); }
-.f2 { transform: rotateY(90deg) translateZ(var(--h)); }
-.f3 { transform: rotateX(90deg) translateZ(var(--h)); }
-.f4 { transform: rotateX(-90deg) translateZ(var(--h)); }
-.f5 { transform: rotateY(-90deg) translateZ(var(--h)); }
-.f6 { transform: rotateY(180deg) translateZ(var(--h)); }
+/* A brass edge marks a die you can tap. */
+.ready .face { box-shadow: 0 0 0 3px var(--accent); }
+.ready .face, .unrolled .face { animation: float 2.6s ease-in-out infinite; }
+.pending .face { animation: spin 0.6s linear infinite; }
 
 .face > span { display: grid; place-items: center; }
 .pip::after {
@@ -81,43 +35,29 @@
   width: calc(var(--s) * 0.17);
   height: calc(var(--s) * 0.17);
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #4a443a, #14110d 70%);
-  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.6);
+  background: #1d1a16;
 }
 .one::after {
-  width: calc(var(--s) * 0.26);
-  height: calc(var(--s) * 0.26);
-  background: radial-gradient(circle at 35% 30%, #d8554f, #7d1d20 75%);
+  width: calc(var(--s) * 0.24);
+  height: calc(var(--s) * 0.24);
+  background: #9b2c2f;
 }
 
-@keyframes tumble {
-  from { transform: rotateX(calc(var(--rx) + 900deg)) rotateY(calc(var(--ry) + 720deg)) rotateZ(160deg); }
-  to { transform: rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(0); }
+@keyframes toss {
+  from { rotate: -360deg; }
 }
-@keyframes hop {
-  0% { transform: translateY(0) scale(1); }
-  22% { transform: translateY(-34%) scale(1.12); }
-  48% { transform: translateY(0) scale(1); }
-  64% { transform: translateY(-11%) scale(1.03); }
-  80% { transform: translateY(0); }
-  90% { transform: translateY(-2.5%); }
-  100% { transform: translateY(0); }
+@keyframes bounce {
+  35% { translate: 0 -20%; }
+  70% { translate: 0 0; }
+  85% { translate: 0 -5%; }
 }
 @keyframes float {
-  50% { transform: translateY(-6%); }
-}
-@keyframes hover {
-  0%, 100% { transform: translateY(-14%) scale(1.06); }
-  50% { transform: translateY(-24%) scale(1.1); }
+  50% { translate: 0 -6%; }
 }
 @keyframes spin {
-  from { transform: rotateX(var(--rx)) rotateY(var(--ry)) rotate3d(1, 1, 0.3, 0deg); }
-  to { transform: rotateX(var(--rx)) rotateY(var(--ry)) rotate3d(1, 1, 0.3, 360deg); }
-}
-@keyframes shadow {
-  50% { transform: scale(0.7); opacity: 0.6; }
+  to { rotate: 360deg; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hop, .cube, .shadow, .ready .hop, .unrolled .hop, .pending .hop, .pending .cube, .pending .shadow { animation: none; }
+  .face, .ready .face, .unrolled .face, .pending .face { animation: none; }
 }

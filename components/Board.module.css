@@ -32,6 +32,7 @@
 }
 .pawn[role="button"] { cursor: crosshair; outline: none; }
 .away { opacity: 0.4; }
+.down { opacity: 0.45; filter: grayscale(1); }
 .turnRing { animation: breathe 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes breathe { 50% { opacity: 0.35; } }
 .target { animation: breathe 0.9s ease-in-out infinite; }
